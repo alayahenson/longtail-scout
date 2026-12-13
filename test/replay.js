@@ -12,6 +12,7 @@ async function run() {
   assert.throws(() => buildGroup(names.slice(1, 6), first.data[0]), /six snapshot members/);
   const replay = await buildReplay();
   assertReplay(replay);
+  require('./render').verify(replay, await require('../scripts/replay').renderReplay(replay));
   assert.deepEqual(await buildReplay(), replay);
   const repeated = replay.brief.scored.filter(r => r.symbol === 'SLURPER');
   assert.equal(new Set(repeated.map(r => r.tokenAddress)).size, 1);

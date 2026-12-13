@@ -36,4 +36,21 @@ function noFlags({ coverage }) {
   return coverage.complete ? 'No thresholds crossed across all eight checks.'
     : 'No flags among assessed checks. Other checks remain unresolved.';
 }
-module.exports = { ruleLabels, statusLabels, authorityLabels, modeCopy, reasonText, coverageLine, scoreText, number, money, price, noFlags };
+const pct = v => v == null ? 'Unknown' : `${number(v)}%`;
+const signed = v => (v > 0 ? '+' : '') + pct(v);
+const age = v => v == null ? 'Unknown' : `${Number(v.toFixed(2))} min`;
+const ratio = v => v == null ? 'Not assessed' : `${Number((v*100).toFixed(2))}%`;
+function observed({facts:f},c) {
+  if (c.reason) return reasonText(c.reason,f);
+  const v = c.evidence.value;
+  switch (c.rule) {
+    case 'mint_authority_live': return authorityLabels[f.mintAuthority.state];
+    case 'freeze_authority_live': return authorityLabels[f.freezeAuthority.state];
+    case 'thin_liquidity': return money(v);
+    case 'price_spike_h1': return signed(v);
+    case 'pool_age_infancy': return age(v);
+    case 'wash_trading_signal': return `${c.evidence.uniqueTraders} distinct / ${c.evidence.totalH1} trades (${ratio(v)})`;
+    default: return pct(v);
+  }
+}
+module.exports = { observed, pct, signed, age, ratio, ruleLabels, statusLabels, authorityLabels, modeCopy, reasonText, coverageLine, scoreText, number, money, price, noFlags };

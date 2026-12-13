@@ -1,48 +1,50 @@
-# Submission Readiness — LongTail Scout
+# LongTail Scout offline verification
 
-Audit scope: this checkout only. All runs used mock fixtures; no live CoinGecko request was made, no `.env` file was read or created, and no snapshots or `out/` files were deleted. The repository has no Git metadata in this checkout, so tracking/commit status and hackathon-window history cannot be independently verified.
+2026-12-14, Beijing time. Visual sign-off remains open. The previous broad HTML and screenshot sign-offs are withdrawn. Their evidence covered generation, string presence and PNG dimensions. The measurements below apply to the regenerated files.
 
-Status meanings: **PASS** = already satisfied and checked; **FIXED** = changed and checked; **MISSING** = still needs attention.
+## Local checks
 
-## Checklist
+Node v24.22.1 with `DATA_MODE=mock LLM_PROVIDER=mock npm_config_offline=true TZ=UTC`. The primary browser logged “Hatch WebGL domain policy is required for browser startup”. The successful runs used `CHROME_BIN=$HOME/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`, Chrome/159.0.8154.6, a temporary profile and blocked HTTP(S).
 
-1. **FIXED — Judge setup and one-command token report (bounded by available pool data).** `README.md:7-23` gives Node requirements, offline test/brief commands, and `npm run report -- <address>`. The CLI writes Markdown and HTML (`src/cli.js:44-50`). Token lookup now checks new-pool discovery and falls back to the token-pools endpoint (`src/scout.js:50-58`, `src/coingecko/live.js:187-191`); an offline regression test exercises that fallback with fixture data (`test/selfcheck.js:48-54`). In `mock` mode, only fixture tokens are reportable. In `live` mode, an address still needs CoinGecko pool data; arbitrary invalid/unindexed addresses cannot produce evidence. The new live endpoint path was not tested against the external API.
-2. **PASS — Key scan and `.env.example`.** `.env.example:1-12` lists variable names and safe defaults; its LLM key value is empty. `.gitignore:1-4` excludes `.env` and `.env.*` while keeping `.env.example`. A repository scan (170 files, excluding `.env` contents) found **0** `CG-` key-prefix matches, **0** `sk-` key-prefix matches, **0** long-base58 strings of 64+ characters, and **0** private-key armor markers. A broad 64+-hex scan found 21 strings in snapshots; inspection confirmed all are decimal-only numeric strings (no hexadecimal letters), consistent with large numeric API data rather than key material. The only `.env*` path found by metadata listing was `.env.example`; no `.env` content was accessed.
-3. **FIXED — CoinGecko endpoint purposes.** `README.md:25-39` names the megafilter, token pools, token info, token, top holders, pool, and simple token-price endpoints and explains each purpose. `src/coingecko/live.js` contains their adapter calls; live calls were not executed under the offline constraint.
-4. **PASS — Solana usage described.** `README.md:41-44` explains the Solana network data and read-only Actions/Blink behavior, including that the app does not use RPC directly, request signatures, or return transactions.
-5. **PASS — Hackathon-window statement present; proof unavailable here.** `README.md:5` states that the project was built fresh during the December 2026 hackathon window. The same line explicitly avoids treating Git history as proof because this checkout has no `.git` metadata. The captain should supply/verify the timeline evidence before submission.
-6. **PASS — CoinGecko attribution.** Attribution is defined in `src/brief.js:8-9`, used in both HTML generators (`src/brief.js:74`, `src/report.js:67`), and present in the freshly generated HTML files. A content check confirmed `CoinGecko` in both `out/brief-2026-12-04.html` and `out/report-MCAT.html`.
-7. **PASS — Mock-mode generation and HTML inspection.** Ran `DATA_MODE=mock LLM_PROVIDER=mock npm_config_offline=true npm run brief` and `DATA_MODE=mock LLM_PROVIDER=mock npm_config_offline=true npm run report -- MCATx7kQ2pVn9sLdR4wZmH6tYbN3cF8aJ5eP1qS9`. Both commands completed and regenerated `out/brief-2026-12-04.{md,html}` and `out/report-MCAT.{md,html}`. The HTML is complete and includes attribution; the brief and report include risk-evidence source/snapshot details. Generated market-data values come from the fixtures. Scores/counts are derived from those values and the documented rule constants; rule thresholds/points are code-defined, not market observations. The fixture as-of date is 2026-12-04, so these examples are not current market data.
-8. **FIXED — Real screenshots embedded.** Chromium rendered the regenerated local HTML with background networking disabled and external host resolution blocked. `screenshots/brief.png` (1440×3000) and `screenshots/report.png` (1440×2200) are genuine captures, linked from `README.md:74-76`. No images were fabricated.
-9. **FIXED — Public-repo ignore rules and snapshot trade-off made explicit.** `.gitignore:1-11` excludes env files and `node_modules/`; it continues to ignore `snapshots/` with a comment explaining the evidence/review trade-off and requiring the captain's decision. The 139 existing snapshot files were preserved. `out/` is not ignored so generated sample outputs remain available. With no Git repository present, actual ignore matching/status could not be verified through Git.
-10. **FIXED — Stale claims, placeholders, and local links checked.** `README.md` no longer contains the `<this repo>` clone placeholder, claim that Git history proves the project timeline, or future-tense screenshot placeholder; it also avoids claiming the generated outputs are committed. All six local README links were checked and exist. External link destinations were not fetched because this audit made no external network requests.
+| Date | Command and scope | Result | Evidence and limits |
+|---|---|---|---|
+| 2026-12-14 | `npm test` | VERIFIED · exit 0 | Normalization, scoring boundaries, copy, read-only Actions, fixture builders, escaping, mode and evidence tests. The fixture brief has 48 checks and MCAT has eight. Live mode uses constructed metadata only. |
+| 2026-12-14 | `DATA_MODE=mock LLM_PROVIDER=mock npm run test:replay` | VERIFIED · exit 0 | Two matching builds, group validation, 160 brief checks, eight report checks and unchanged 128-file digest. Raw files remain local. |
+| 2026-12-14 | `npm run brief`, `npm run report -- "$MCAT"`, `npm run replay` | VERIFIED · exit 0 each | The README fixture address and December 7 archive produced eight documents. |
+| 2026-12-14 | `node test/visual.js --generated`, `npm run test:visual` | VERIFIED · exit 0 each | 36/36 geometry cases on each run. Four actual views and two stress views at 360, 768 and 1440px, closed and expanded. No page HTTP(S) requests. Broken wrapping produced 16178px scroll width in a 306px box. The restored layout passed. |
+| 2026-12-14 | `npm run screenshots` | VERIFIED · exit 0 | Both fixture pages captured closed at DPR 1 after the geometry checks. Full content, banner top 24px and time bottom 78.75px. Hero bottoms 277.52px and 316.70px. First summary at 598.39px and first facts at 394.70px. |
+| 2026-12-14 | `node test/visual.js --disk --preview` | VERIFIED · exit 0 | Six historical images outside Git at 360 and 1440px, covering the closed brief, closed report and first open STC trace. |
+| 2026-12-14 | `npm run test:artifacts -- --outputs-only`, `sha256sum` | VERIFIED · exit 0 | Eight byte comparisons against fresh generation, per-row evidence, both PNG headers and ten tracked paths. |
+| 2026-12-14 | `npm run test:artifacts` | VERIFIED · exit 0 | All local README links resolved, including eight documents and two embedded PNGs. Both screenshot hashes matched this record. External links were excluded. |
+| 2026-12-14 | `git diff --check` | VERIFIED · exit 0 | No reported whitespace errors. |
 
-## Files changed and why
+The December 7 archive SHA-256 is `65f0c0e31bb8ed0f2549b4a11df9158b71c338ce6f83cd514cadf04dc1265b00`. Of 20 pools across 18 tokens, 14 had 5/8 checks assessed and six had 3/8. All lacked holder data and had fewer than 300 trades in one hour. Six had unknown authority pairs. Only liquidity and age triggered. All 20 results were inconclusive. The STC report used the second discovery and the price fallback.
 
-- `README.md` — judge setup, endpoint purposes, Solana usage, fixture/live limitations, attribution, sample-output links, screenshots, and corrected unverifiable claims.
-- `.env.example` — safe environment-variable names/defaults only; no credential values; explains that the app does not load `.env` automatically.
-- `.gitignore` — covers `.env` variants and preserves the example; documents the unresolved snapshots policy.
-- `src/scout.js`, `src/coingecko/live.js`, `src/coingecko/mock.js` — add token-specific pool lookup fallback for reports outside the recent-pool discovery list.
-- `test/selfcheck.js` — regression coverage for the pool-lookup fallback using fixture data.
-- `src/config.js` — remove a duplicate `network` property.
-- `src/brief.js`, `src/report.js` — improve generated HTML styling; brief HTML now includes evidence for its highest-risk pools, matching its attribution/evidence claims.
-- `out/brief-2026-12-04.md`, `out/brief-2026-12-04.html`, `out/report-MCAT.md`, `out/report-MCAT.html` — regenerated from fixtures in mock mode.
-- `screenshots/brief.png`, `screenshots/report.png` — captured from the regenerated local HTML.
-- `SUBMISSION-READINESS.md` — this audit report.
+## Capture evidence
 
-No package dependencies were added. Existing files under `snapshots/` and `out/` were not deleted.
+| File | Dimensions | PNG SHA-256 |
+|---|---|---|
+| `screenshots/brief.png` | 1440×1203 | `b70bb4555b05798d171569423e725d8ed8453e194b97584173847ed2b60010c7` |
+| `screenshots/report.png` | 1440×2046 | `039e87aa457504fd0977947a0d6e3efdbbe25fd1baa4c9938375a6aeed3c5744` |
 
-## Remaining gaps for the captain
+**2026-12-14 · VERIFIED by pixel sampling and browser geometry.** The full-size fixture PNGs have 180px gutters on both sides and 34px of canvas at the bottom. Both contain amber `#fff1c7` at the banner and dark pixels on both lines. The historical PNGs contain blue `#e3efff`. Their desktop gutters measure 180px each. At 360px, a single footer pixel gives overall gutters of 11px and 12px, within the 1px tolerance. All eight PNGs have clear outer edges at native size and fit width up to 720px. DOM checks located the exact banner and timestamp above the heading, including `2026-12-04T06:00:00Z` on fixtures. Geometry and pixel sampling cannot establish readability.
 
-- Publish/confirm the public repository URL; this checkout has no Git metadata or remote from which to establish publication or commit history.
-- Decide whether to keep excluding all `snapshots/` or publish a curated evidence subset. The current ignore policy is deliberately not silently changed.
-- Verify the hackathon-window build claim with appropriate history/evidence before submitting.
-- Provide hosting/deployment, a demo video, and the final submission links/form details.
-- If live operation is required for judging, install/configure the external CoinGecko helper and credentials outside the repository, then verify the new token-pools lookup and live response shape in an authorized live environment. Live mode was not tested here.
-- Use a valid, CoinGecko-indexed token address for a live report. The checked-in mock identifiers are fixture data, not live-chain claims.
+### Human inspection
 
-## Test results
+The image viewer omitted image content in this session. Each item below remains open at fit width and 100%.
 
-- **Before changes:** `DATA_MODE=mock LLM_PROVIDER=mock npm_config_offline=true npm test` — passed; printed `ALL CHECKS PASSED`.
-- **After changes:** `DATA_MODE=mock LLM_PROVIDER=mock npm_config_offline=true npm test` — passed, including the token-pool fallback, evidence validation, number guard, generation, and read-only Blink checks; printed `ALL CHECKS PASSED`.
-- **Generation:** mock-mode brief and report commands both completed; no external API calls were made.
+| Date | View and inspection point | Status |
+|---|---|---|
+| 2026-12-14 | Both fixture banners and timestamps in full, gutters, chrome, folded endpoints, title, chips, footer, letter edges, overlaps and blank tail | UNREVIEWED |
+| 2026-12-14 | Brief with six pools and tokens, one complete, bands 2/2/1/1, distinct IDs, DEX and toggles, MCAT 100 with 8/8, BREW 0 with 5/8 inconclusive | UNREVIEWED |
+| 2026-12-14 | MoonCat on raydium, 100/100 with 8/8, two active authorities, 34% and 78%, 800 trades, 300 minimum, 32 distinct, 4%, signed change, six flags, two below trigger, folded sources and attribution | UNREVIEWED |
+| 2026-12-14 | Historical brief at both widths with blue banner, 20 pools and 18 tokens, holder and flow gaps of 20, six unknown authority pairs and distinct STC and SLURPER pools | UNREVIEWED |
+| 2026-12-14 | Historical report at both widths with 25/100 and 3/8, two trades, minimum 300 and readable wrapped source in the open trace | UNREVIEWED |
+
+## Repository and external scope
+
+2026-12-14 · VERIFIED locally. `git rev-parse --is-inside-work-tree` returned true, `git rev-parse --is-shallow-repository` returned false and `git remote` returned no names. `git log --reverse` shows import `272e652`, layout checkpoint `b656de0` and audit `6b8161a`. Local Git history starts with a project import dated 2026-12-14. It does not establish when development began.
+
+`git check-ignore -v` matched `.gitignore:11:snapshots/` for the second December 7 discovery. `git ls-files snapshots/` returned no paths. `git ls-files out screenshots` listed eight documents and two PNGs. Local tracking establishes no public availability.
+
+2026-12-14 · NOT RUN. Live endpoint behavior, API field contracts, real-world calibration, public URL, timeline eligibility, deployment, video and submission remain unverified. This pass made no live calls, accessed no `.env` file and repeated no credential scan. The archive digest supports local reproducibility only.

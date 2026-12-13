@@ -1,15 +1,7 @@
 'use strict';
-
-// Daily brief generator: Markdown + static HTML.
 const { bands } = require('./rules/engine');
 const { modeCopy, ruleLabels, noFlags, coverageLine, money, scoreText } = require('./presentation');
-
-const ATTRIBUTION_MD = 'Data: CoinGecko Onchain API (https://www.coingecko.com)';
-const ATTRIBUTION_HTML = 'Data provided by <a href="https://www.coingecko.com">CoinGecko</a> Onchain API';
-
-function esc(s) {
-  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
+const { esc, md, code, caption, tone, page, markdown, heading, checks, checksMd } = require('./page');
 
 function buildBrief(scored, narrative, run) {
   modeCopy(run, 'brief');
@@ -25,59 +17,39 @@ function buildBrief(scored, narrative, run) {
   };
   return { date: new Date(run.asOf).toISOString().slice(0, 10), asOf: run.asOf, run, stats, scored, narrative };
 }
-
-function whyText(s) {
-  return s.flags.slice(0, 2).map(f => ruleLabels[f.rule]).join('; ') || noFlags(s);
+const labels = ['Pool','Points','Verdict / coverage','Observed signals','Checks'];
+const totals = s => `All checks assessed: ${s.complete} · None assessed: ${s.unassessed}`;
+function summaries(scored) {
+  const ids = scored.map(({poolAddress:a})=>`${a.slice(0,6)}…${a.slice(-4)}`);
+  return scored.map((r,i)=>{
+    const id = ids.indexOf(ids[i])===ids.lastIndexOf(ids[i]) ? ids[i] : r.poolAddress;
+    const signals = r.flags.slice(0,2).map(f=>ruleLabels[f.rule]);
+    if (r.flags.length>2) signals.push(`+${r.flags.length-2} more`);
+    return {r,id,why:signals.join(' · ') || noFlags(r)};
+  });
 }
-
-function briefToMarkdown(brief) {
-  const { banner, line } = modeCopy(brief.run, 'brief');
-  const lines = [banner, line, ''];
-  lines.push(`# LongTail Scout — Daily Brief ${brief.date}`);
-  lines.push('');
-  lines.push(brief.narrative);
-  lines.push('');
-  lines.push('| Token | Score | Verdict | Liquidity | Why |');
-  lines.push('|---|---|---|---|---|');
-  for (const s of brief.scored) {
-    lines.push(`| ${s.symbol} | ${scoreText(s)} | ${s.verdict} · ${coverageLine(s.coverage)} | ${money(s.reserveUsd)} | ${whyText(s)} |`);
-  }
-  lines.push('');
-  lines.push('## Flag evidence for scores of 60 or more');
-  for (const s of brief.scored.filter((x) => x.score >= 60)) {
-    lines.push('');
-    lines.push(`### ${s.symbol} — ${scoreText(s)} (${s.verdict} · ${coverageLine(s.coverage)})`);
-    for (const f of s.flags) {
-      lines.push(`- **${f.rule}** (+${f.points}): ${f.summary} Evidence: \`${f.evidence.metric} = ${f.evidence.value}\` (threshold: ${f.evidence.threshold}; source: ${f.evidence.source}; snapshot: ${f.evidence.snapshotId})`);
-    }
-  }
-  lines.push('');
-  lines.push('---');
-  lines.push(ATTRIBUTION_MD);
-  return lines.join('\n');
+function pool({r,id,why}) {
+  const values = [`<strong>${esc(r.symbol)}</strong><small>${esc(r.dex)} · ${esc(id)}</small>`,
+    `<strong class="points ${tone(r)}">${scoreText(r)}</strong><small>${money(r.reserveUsd)}</small>`,
+    `<strong>${esc(r.verdict)}</strong><span class="chip">${coverageLine(r.coverage)}</span>`,
+    `<span>${esc(why)}</span>`, '<span class="show">Show checks</span><span class="hide">Hide checks</span>'];
+  return `<details class="pool" data-pool="${esc(r.poolAddress)}"><summary>${values.map((v,i)=>`<span class="cell"><span class="label">${labels[i]}</span>${v}</span>`).join('')}</summary>
+<div class="identity">Pool address<code>${esc(r.poolAddress)}</code>Token address<code>${esc(r.tokenAddress)}</code></div>${checks(r)}</details>`;
 }
-
-function briefToHtml(brief) {
-  const { banner, line } = modeCopy(brief.run, 'brief');
-  const rows = brief.scored.map((s) => {
-    return `<tr><td>${esc(s.symbol)}</td><td><strong>${scoreText(s)}</strong></td><td>${esc(s.verdict)} · ${coverageLine(s.coverage)}</td><td>${money(s.reserveUsd)}</td><td>${esc(whyText(s))}</td></tr>`;
-  }).join('\n');
-  const evidence = brief.scored.filter((s) => s.score >= 60).map((s) => {
-    const flags = s.flags.map((f) => `<li><strong>${esc(f.rule)}</strong> (+${f.points}): ${esc(f.summary)}<br><code>${esc(f.evidence.metric)} = ${esc(f.evidence.value)}</code> (threshold: ${esc(f.evidence.threshold)}; source: ${esc(f.evidence.source)}; snapshot: ${esc(f.evidence.snapshotId)})</li>`).join('\n');
-    return `<section><h2>${esc(s.symbol)} — ${scoreText(s)} (${esc(s.verdict)} · ${coverageLine(s.coverage)})</h2><ul>${flags}</ul></section>`;
-  }).join('\n');
-  return `<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>LongTail Scout — Daily Brief ${brief.date}</title>
-<style>body{font:16px/1.55 system-ui,sans-serif;max-width:1000px;margin:2.5rem auto;padding:0 1.25rem;color:#18314b;background:#f3f6fa}h1,h2{line-height:1.2;color:#102a43}h1{margin:0 0 1rem}p{margin:1rem 0}table{border-collapse:separate;border-spacing:0;width:100%;background:#fff;border:1px solid #d9e2ec;border-radius:12px;overflow:hidden;box-shadow:0 8px 24px #102a4310}td,th{border-bottom:1px solid #e5ebf2;padding:.7rem .8rem;text-align:left;vertical-align:top}th{background:#102a43;color:#fff;font-size:.9rem}tr:last-child td{border-bottom:0}tr:nth-child(even) td{background:#f8fafc}section{margin-top:1.5rem;padding:1rem 1.25rem;background:#fff;border:1px solid #d9e2ec;border-radius:12px}section li{margin:.85rem 0}ul{padding-left:1.35rem}li,td,p{overflow-wrap:anywhere}code{overflow-wrap:anywhere;background:#eef2f7;padding:.1rem .25rem;border-radius:4px}footer{margin-top:2rem;padding-top:1rem;border-top:1px solid #d9e2ec;color:#64748b;font-size:.9rem}strong{color:#0f766e}</style></head>
-<body><p>${esc(banner)}<br>${esc(line)}</p><h1>LongTail Scout — Daily Brief ${brief.date}</h1>
-<p>${esc(brief.narrative)}</p>
-<table><tr><th>Token</th><th>Score</th><th>Verdict</th><th>Liquidity</th><th>Why</th></tr>
-${rows}
-</table>
-<h2>Flag evidence for scores of 60 or more</h2>
-${evidence}
-<footer>${ATTRIBUTION_HTML}. Each listed flag includes its metric, threshold, endpoint, and snapshot id.</footer>
-</body></html>`;
+function briefToHtml({run,date,stats:s,scored,narrative}) {
+  const title = `Daily brief · ${date}`;
+  const strip = bands.map((b,i)=>`<div class="band">${b}<strong>${s.bands[i]}</strong><span class="bar"><i style="width:${s.screened?100*s.bands[i]/s.screened:0}%"></i></span></div>`).join('');
+  const review = scored.length?`<div class="columns">${labels.map(l=>`<span>${l}</span>`).join('')}</div>${summaries(scored).map(pool).join('\n')}`:'';
+  return page(run,'brief',title,`<header class="panel hero">${heading(title)}<p>${esc(narrative || 'No pools in this scan.').replace(' Coverage gaps','</p><p>Coverage gaps')}</p></header>
+<section class="panel"><h2>Observed points</h2><div class="grid bands">${strip}</div><p>${totals(s)}</p><p class="muted">${caption}</p></section>
+<section class="panel"><h2>Pool review</h2>${review}</section>`);
 }
-
-module.exports = { buildBrief, briefToMarkdown, briefToHtml, ATTRIBUTION_MD, ATTRIBUTION_HTML };
+function briefToMarkdown({run,date,stats:s,scored,narrative}) {
+  const rows = summaries(scored);
+  const parts = [md(narrative || 'No pools in this scan.'),'## Observed points',bands.map((b,i)=>`${b}: ${s.bands[i]}`).join(' · '),totals(s),caption,'## Pool review'];
+  if (rows.length) parts.push([`| ${labels.join(' | ')} |`,'|---|---|---|---|---|',...rows.map(({r,id,why},i)=>
+    `| ${md(r.symbol)} · ${md(r.dex)} · ${md(id)} | ${scoreText(r)} · ${money(r.reserveUsd)} | ${md(r.verdict)} · ${coverageLine(r.coverage)} | ${md(why)} | See ${i+1} |`)].join('\n'));
+  rows.forEach(({r},i)=>parts.push(`### ${i+1}. ${md(r.symbol)} · ${scoreText(r)} · ${coverageLine(r.coverage)}`,`Pool address: ${code(r.poolAddress)}\n\nToken address: ${code(r.tokenAddress)}`,checksMd(r)));
+  return markdown(run,'brief',`Daily brief · ${date}`,parts.join('\n\n'));
+}
+module.exports = {buildBrief,briefToHtml,briefToMarkdown};

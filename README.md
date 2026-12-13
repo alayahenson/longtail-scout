@@ -1,99 +1,122 @@
-# LongTail Scout — Solana New-Pool Risk Scout & Token Due-Diligence Agent
+# LongTail Scout — Solana pool screening
 
-LongTail Scout screens Solana pools with a transparent, deterministic risk engine. It generates a daily brief and token reports with evidence attached to each risk flag: the metric, observed value, threshold, CoinGecko endpoint, and response snapshot or fixture.
+LongTail Scout shows which of eight screening rules triggered, which stayed below threshold and which lacked enough evidence. Open a pool in the brief to see every check, its inputs, the threshold and the source response. Separate pools retain their own observations even when they share a symbol.
 
-**Built fresh during the December 2026 CoinGecko × Superteam “Long Tail” hackathon window.** This repo has no Git metadata, so it cannot independently establish that timeline. The scoring engine does not trade, sign, or move funds.
+## Historical replay • 2026-12-07
 
-## Run it offline
+- [Daily brief in Markdown](out/brief-2026-12-07.md) · [Daily brief in HTML](out/brief-2026-12-07.html)
+- [STC report in Markdown](out/report-STC.md) · [STC report in HTML](out/report-STC.html)
 
-Requirements: Node.js 18 or later. The project has no npm dependencies. No `.env` file or API key is needed for mock mode; the app reads environment variables directly and does not automatically load `.env` files.
+The saved CoinGecko responses cover **20 pools across 18 tokens**. All 20 had incomplete coverage. Holder data was unavailable for 20 pools, all 20 had under 300 trades in one hour, and 6 had unknown authority pairs. Liquidity and age triggered on every row. Fourteen pools had 5/8 checks assessed and six had 3/8. Every result was inconclusive, including STC at 25/100 with 3/8 assessed. The report uses a later pool fetch than the brief.
+
+The raw archive is local only. Git ignores `snapshots/`, so a fresh clone supports reading the historical documents but cannot independently replay their inputs. These observations describe the December 7 window only.
+
+## Offline fixture demo • Synthetic data
+
+- Offline fixture demo • Synthetic data — [December 4 brief in Markdown](out/brief-2026-12-04.md) · [HTML](out/brief-2026-12-04.html)
+- Offline fixture demo • Synthetic data — [MCAT report in Markdown](out/report-MCAT.md) · [HTML](out/report-MCAT.html)
+
+**Offline fixture demo • Synthetic data** — Daily brief
+
+![Six synthetic pools in the December 4 brief with points and assessed checks](screenshots/brief.png)
+
+**Offline fixture demo • Synthetic data** — Pool report
+
+![MoonCat fixture report with all eight checks assessed and six flagged](screenshots/report.png)
+
+## Run offline
+
+Use Node.js 18 or later. There are no npm dependencies. The demo reads synthetic tokens, addresses, figures and distinct counts from `fixtures/`. The process reads environment variables directly. No credentials are needed.
 
 ```bash
+export DATA_MODE=mock LLM_PROVIDER=mock npm_config_offline=true TZ=UTC
 npm test
 npm run brief
 npm run report -- MCATx7kQ2pVn9sLdR4wZmH6tYbN3cF8aJ5eP1qS9
+npm run blink-card -- MCATx7kQ2pVn9sLdR4wZmH6tYbN3cF8aJ5eP1qS9
 ```
 
-The report command writes `out/report-MCAT.md` and `out/report-MCAT.html`. Replace the sample address with a Solana token address. The command checks the new-pool list, then looks up that token's pools if it was not in the new-pool results. A report requires CoinGecko pool data for the token; in the default offline `mock` mode, only the tokens represented in `fixtures/` can be reported. Fixture addresses and figures are offline test data, not claims about live tokens.
+`npm test` runs offline without a browser or snapshots. The brief and report commands write HTML and Markdown to `out/`. A report uses the first matching base token in discovery, falling back to the first pool returned by the token-pools lookup. It requires pool data. Mock mode can report only fixture tokens. `npm start` serves `/brief`, `/report?token=…` and the Actions routes.
 
-The default `DATA_MODE=mock` and `LLM_PROVIDER=mock` use local fixture data and deterministic prose. The generated sample brief and report use fixture data dated 2026-12-04. No external API request is made in mock mode.
+For the browser tests, set `CHROME_BIN` to an installed Chromium executable. This checkout used the following path. The disk test reads the four saved HTML documents without the archive. The capture command repeats the tests and replaces both fixture PNGs.
 
-`DATA_MODE=live` uses the CoinGecko connector helper configured outside this repository. Live mode and credentials are not included in, or required to run, this offline demo. Optional environment-variable names/defaults are listed in `.env.example`; no real keys belong in this repo.
+```bash
+export CHROME_BIN="$HOME/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome"
+npm run test:visual
+npm run screenshots
+```
 
-Other commands: `npm run blink-card -- <token-address>` prints a read-only risk card; `npm start` runs the HTTP server with `/brief`, `/report?token=…`, and Solana Actions routes.
+The following commands require the ignored local archive. Keep the mock exports above. The first checks the census and provenance in memory, the second regenerates four historical documents, and the third compares all eight documents with fresh generation and checks the documentation and screenshot hashes.
+
+```bash
+DATA_MODE=mock LLM_PROVIDER=mock npm run test:replay
+npm run replay
+npm run test:artifacts
+```
 
 ## How CoinGecko API is used
 
-CoinGecko Onchain API supplies the risk inputs. In mock mode, fixtures reproduce the adapter's normalized response shapes. In live mode, the following CoinGecko endpoints are called through the configured helper:
+The externally configured `DATA_MODE=live` adapter uses a separate connector helper. The offline replay uses the same normalization code on saved [CoinGecko](https://www.coingecko.com) Onchain API responses. Live endpoints and credentials were outside the offline verification scope.
 
-| Endpoint | Purpose |
+| GET endpoint | Purpose |
 |---|---|
-| `GET /onchain/pools/megafilter` (`networks=solana`, pool-created-hour range 0–24) | Discover recently created Solana pools for the daily brief and first try to match a report address. |
-| `GET /onchain/networks/{network}/tokens/{address}/pools` | Look up a token's pools if it is not present in the new-pool discovery results; supplies a pool for a token report. |
-| `GET /onchain/networks/{network}/tokens/{address}/info` | Read token security metadata, including mint and freeze authority and GT score. |
-| `GET /onchain/networks/{network}/tokens/{address}` | Read token attributes such as price, market cap, and supply; combined with the `/info` result. |
-| `GET /onchain/networks/{network}/tokens/{address}/top_holders` | Measure top-holder concentration. |
-| `GET /onchain/networks/{network}/pools/{pool_address}` | Read pool reserves, 24-hour volume, hourly trading activity, price changes, and creation time. |
-| `GET /simple/token_price/{network}` | Cross-check the token's USD price. If it has no entry there yet, the live adapter falls back to the token endpoint above. |
-
-The live and mock clients share an adapter interface. Live responses are saved as raw JSON under `snapshots/`; normalized data carries its endpoint and snapshot identifier into report evidence. The repository currently ignores `snapshots/` by default; see the readiness report for the public-evidence trade-off.
+| `/onchain/pools/megafilter` | Discover Solana pools created within the configured 0–24 hour window. |
+| `/onchain/networks/{network}/tokens/{address}/pools` | Find a report pool if discovery has no match. |
+| `/onchain/networks/{network}/tokens/{address}/info` | Read authority metadata and GT score. |
+| `/onchain/networks/{network}/tokens/{address}` | Read base attributes including supply, market cap and fallback price. |
+| `/onchain/networks/{network}/tokens/{address}/top_holders` | Read ranked ownership shares. |
+| `/onchain/networks/{network}/pools/{pool_address}` | Read reserve, activity, price changes, volume and creation time. |
+| `/simple/token_price/{network}` | Look up USD price. A successful response without a usable quote triggers the base token fallback. If both lack a price, it stays unknown. |
 
 ## How Solana is used
 
-- The analysed tokens and pools are on Solana (CoinGecko network id `solana`). CoinGecko supplies the chain-derived pool, token-authority, and holder data used by the scout; this app does not directly call an RPC node.
-- The HTTP server exposes a read-only Solana Actions/Blink risk card: `GET /actions.json` publishes its route mapping, `GET /api/actions/risk-card?token=…` returns card metadata, and `POST` returns a message only. The response never contains a transaction; the app does not connect a wallet, request signatures, or move funds.
+CoinGecko supplies observations for network `solana`. The scout makes no direct RPC calls. The read-only Solana Actions card exposes `GET /actions.json` for routing and `GET /api/actions/risk-card?token=…` for metadata. POST returns a message only. The app creates no transactions, requests no signatures and moves no funds.
 
-## Evidence-first scoring
+## Reading points and coverage
 
-1. A risk flag must include its metric, value, threshold, endpoint, and snapshot/fixture identifier. `validateFlag()` rejects incomplete flags before they can contribute to a score.
-2. Scores are generated by the deterministic rule engine. Mock-mode prose is templated from the evidence; if the optional LLM phrasing mode introduces unsupported numbers, a number guard discards it in favour of the template.
-3. In live mode, raw API responses are saved as snapshots. In mock mode, report provenance points to the recorded fixture data.
+These uncalibrated heuristics take the first matching tier in each row. Flagged and below-trigger checks count as assessed. Unknown or insufficient inputs add no points. The sum caps at 100 without rescaling for missing checks.
 
-## Rules
+| Check | Trigger and points |
+|---|---|
+| Mint authority | Reported active +25 |
+| Freeze authority | Reported active +20 |
+| Thin liquidity | USD reserve <5,000 +20, <25,000 +12, <75,000 +5 |
+| Top 10 share | >60% +20, >45% +12, >35% +5 |
+| Largest holder | >25% +10 |
+| Trader concentration | At least 300 trades in 1h and eligible distinct/trades ratio <0.08 +15, <0.15 +7 |
+| 1h price rise | >300% +10, >150% +5 |
+| New pool | Age at pool fetch <60 minutes +5 |
 
-| Rule | Points | Fires when |
-|---|---:|---|
-| `mint_authority_live` | +25 | Mint authority is not renounced |
-| `freeze_authority_live` | +20 | Freeze authority is not renounced |
-| `thin_liquidity` | +5…+20 | Pool reserve is below $75k / $25k / $5k tiers |
-| `holder_concentration_top10` | +5…+20 | Top-10 holders exceed 35% / 45% / 60% |
-| `single_holder_dominance` | +10 | One wallet holds more than 25% of supply |
-| `wash_trading_signal` | +7 / +15 | Unique-trader ratio in the last hour is below 0.15 / 0.08 (with at least 300 trades) |
-| `price_spike_h1` | +5 / +10 | Price rises more than 150% / 300% in one hour |
-| `pool_age_infancy` | +5 | Pool is younger than 60 minutes |
+For authorities, explicit `yes` means active and `no` means reported absent. Nulls and unsupported responses remain unknown. The fixture adapter recognizes its specific active authority addresses. Largest share requires valid rank 1 and the top ten require ranks 1 through 10. Invalid holder data supplies neither measure.
 
-Scores cap at 100. Bands: 0–29 *Worth a look* · 30–59 *Caution* · 60–79 *High risk* · 80+ *Likely trap — avoid*.
+Only fixture distinct counts from 1 through the total trade count qualify for ratio scoring. The API field `unique_traders` has an unverified definition. Buyers and sellers can overlap and are never added to estimate distinct wallets. This heuristic establishes no intent.
 
-## Sample output and screenshots
+With complete coverage, 0–29 means **Few observed signals**, 30–59 **Elevated signals**, 60–79 **High signal score**, and 80–100 **Very high signal score**. Partial results below 30 read **Incomplete coverage — inconclusive**. Higher partial scores append **— incomplete coverage**. With zero assessed checks the display shows **—** and **Not assessed — no usable checks**, outside the band counts. Zero points with assessed checks means no assessed threshold triggered. A low positive score includes at least one flag.
 
-The sample outputs have been regenerated from local mock fixtures. They are illustrative test data, not live-market observations:
-
-- [Daily brief (Markdown)](out/brief-2026-12-04.md) · [HTML](out/brief-2026-12-04.html)
-- [MCAT fixture report (Markdown)](out/report-MCAT.md) · [HTML](out/report-MCAT.html)
-
-![Mock-mode daily brief rendered in Chromium](screenshots/brief.png)
-
-![Mock-mode token report rendered in Chromium](screenshots/report.png)
+`validateFlag()` checks required structure only. Public summaries use deterministic templates. The isolated `verifyNumbers()` utility checks number occurrence, including substrings in addresses and dates. It cannot validate attribution, meaning or factual support.
 
 ## Project layout
 
+```text
+src/coingecko/       fixture and live adapters, pure normalize.js
+src/rules/           scoring, coverage and structural validation
+src/scout.js         pool discovery and evidence assembly
+src/presentation.js  shared wording and number formats
+src/page.js          page layout and evidence helpers
+src/brief.js         daily brief in Markdown and HTML
+src/report.js        pool report in Markdown and HTML
+src/llm/             templates and isolated number guard
+src/blink.js         read-only card
+src/cli.js           builders and commands
+src/server.js        HTTP routes
+scripts/replay.js    offline archive validation and replay
+fixtures/            synthetic data
+snapshots/           ignored local responses
+test/                normalize, rules, copy, selfcheck, render, replay, visual, artifacts
+out/                 generated documents
+screenshots/         fixture captures
 ```
-src/coingecko/   CoinGecko live and fixture adapters
-src/rules/       deterministic scoring rules and evidence validation
-src/scout.js     data gathering, pool lookup, and scoring
-src/brief.js     daily brief generator (Markdown + HTML)
-src/report.js    per-token due-diligence generator (Markdown + HTML)
-src/blink.js     read-only Solana Actions risk card
-src/llm/         optional prose layer and number guard
-src/server.js    HTTP surface (brief, report, Actions)
-fixtures/        offline CoinGecko-shaped example data
-snapshots/       raw response evidence (currently gitignored)
-out/             generated sample reports
-screenshots/     locally rendered mock-mode HTML captures
-```
 
-## Attribution
+Local Git history starts with a project import dated 2026-12-14. It does not establish when development began. See [the verification record](SUBMISSION-READINESS.md) for test scope and open questions.
 
-Data provided by [CoinGecko](https://www.coingecko.com) (Onchain API). Generated briefs and reports include CoinGecko attribution in their HTML and Markdown output.
-
-*Not financial advice. A low score means no rule fired on the available data; it is not a guarantee that a token is safe.*
+No score guarantees safety. Not financial advice.
