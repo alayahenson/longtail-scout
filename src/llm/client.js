@@ -1,15 +1,8 @@
 'use strict';
 
-// ---------------------------------------------------------------------------
-// LLM seam. The LLM's ONLY job is to turn structured evidence into readable
-// prose. It never supplies a number:
-//  - the mock provider (default, offline) formats text from the evidence
-//    object itself, so every number in its output is copied from data;
-//  - the openai-compatible provider is prompted with the evidence JSON and
-//    its output is passed through verifyNumbers(): any number in the prose
-//    that does not appear in the evidence is treated as a hallucination and
-//    the text is discarded in favour of the deterministic mock phrasing.
-// ---------------------------------------------------------------------------
+const { noFlags } = require('../presentation');
+
+// This optional utility checks number occurrence only. It cannot check attribution or meaning.
 
 function collectNumbers(value, out = new Set()) {
   if (typeof value === 'number') {
@@ -37,27 +30,16 @@ function verifyNumbers(text, evidence) {
 }
 
 function mockNarrateBrief(brief) {
-  const worst = brief.scored[0];
-  const lines = [];
-  lines.push(
-    `Screened ${brief.stats.screened} new Solana pools. ` +
-    `${brief.stats.killed} scored 60 or higher and were killed, ${brief.stats.caution} need caution, ` +
-    `${brief.stats.worthALook} look worth a second look.`
-  );
-  if (worst) {
-    const topFlags = worst.flags.slice(0, 2).map((f) => f.summary).join(' ');
-    lines.push(`Worst of the day: ${worst.symbol} at ${worst.score}/100 (${worst.verdict}). ${topFlags}`);
-  }
-  const pick = brief.scored.filter((s) => s.score < 30).pop();
-  if (pick) lines.push(`Cleanest newcomer: ${pick.symbol} at ${pick.score}/100 — no major rule fired.`);
-  return lines.join(' ');
+  const { screened, tokens, complete, holdersMissing, lowFlow, authorityUnknown } = brief.stats;
+  if (!screened) return 'No pools in this scan.';
+  return `Screened ${screened} pools across ${tokens} tokens. ${complete} ${complete === 1 ? 'pool has' : 'pools have'} all eight checks assessed. ` +
+    `Coverage gaps by pool — holder data ${holdersMissing} · under 300 trades in 1h ${lowFlow} · unknown authority ${authorityUnknown}.`;
 }
 
 function mockNarrateReport(report) {
-  const flagText = report.flags.length
-    ? report.flags.map((f) => f.summary).join(' ')
-    : 'No risk rule fired on the current data.';
-  return `${report.symbol} scores ${report.score}/100 (${report.verdict}). ${flagText}`;
+  const n = report.flags.length, { assessed } = report.coverage;
+  if (!n) return noFlags(report);
+  return `${n} ${n === 1 ? 'flag' : 'flags'} across ${assessed} assessed ${assessed === 1 ? 'check' : 'checks'}.`;
 }
 
 class LlmClient {
@@ -106,12 +88,12 @@ class LlmClient {
     }
   }
 
-  narrateBrief(brief) {
-    return this.narrate('brief', brief, mockNarrateBrief);
+  async narrateBrief(brief) {
+    return { text: mockNarrateBrief(brief), source: 'template' };
   }
 
-  narrateReport(report) {
-    return this.narrate('report', report, mockNarrateReport);
+  async narrateReport(report) {
+    return { text: mockNarrateReport(report), source: 'template' };
   }
 }
 

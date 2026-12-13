@@ -20,11 +20,11 @@ function makeContext() {
 }
 
 async function makeBrief(ctx) {
-  const scored = await ctx.scout.scanNewPools();
-  const dateStr = ctx.client.now().toISOString().slice(0, 10);
-  const draft = buildBrief(scored, '', dateStr);
+  const { scored, discovery } = await ctx.scout.scanWithMeta();
+  const run = { mode: ctx.client.mode, network: ctx.client.network, asOf: discovery.fetchedAt, discovery };
+  const draft = buildBrief(scored, '', run);
   const narrative = await ctx.llm.narrateBrief(draft);
-  return buildBrief(scored, narrative.text, dateStr);
+  return buildBrief(scored, narrative.text, run);
 }
 
 async function makeReport(ctx, address) {

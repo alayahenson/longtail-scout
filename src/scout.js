@@ -10,8 +10,7 @@ class Scout {
   }
 
   async _scoreFromParts(tokenRes, holdersRes, poolRes) {
-    const ctx = { token: tokenRes, holders: holdersRes, pool: poolRes, now: this.client.now() };
-    const { score, verdict, flags } = scoreToken(ctx);
+    const ctx = { token: tokenRes, holders: holdersRes, pool: poolRes, now: poolRes.meta.fetchedAt };
     const pool = poolRes.data;
     const token = tokenRes.data;
     const price = await this.client.getSimplePrice(token.address);
@@ -26,44 +25,52 @@ class Scout {
       priceUsd: price.data[token.address].usd,
       reserveUsd: pool.reserveUsd,
       volumeUsdH24: pool.volumeUsdH24,
-      score,
-      verdict,
-      flags,
+      ...scoreToken(ctx),
+      mode: this.client.mode,
+      asOf: poolRes.meta.fetchedAt,
       sources: {
         tokenInfo: tokenRes.meta,
+        baseToken: tokenRes.baseMeta ?? tokenRes.meta,
+        price: price.meta,
         holders: holdersRes.meta,
         pool: poolRes.meta,
       },
     };
   }
 
-  async scorePool(pool) {
+  async scorePool(pool, discovery) {
     const [tokenRes, holdersRes, poolRes] = await Promise.all([
       this.client.getTokenInfo(pool.tokenAddress),
       this.client.getTopHolders(pool.tokenAddress),
       this.client.getPoolStats(pool.poolAddress),
     ]);
-    return this._scoreFromParts(tokenRes, holdersRes, poolRes);
+    const result = await this._scoreFromParts(tokenRes, holdersRes, poolRes);
+    result.sources.discovery = discovery;
+    return result;
   }
 
   // Due-diligence entry point: a token with CoinGecko pool data -> evidenced report.
   async scoreTokenAddress(address) {
-    let pools = (await this.client.listNewPools()).data;
-    let pool = pools.find((p) => p.tokenAddress === address);
+    let discovery = await this.client.listNewPools();
+    let pool = discovery.data.find((p) => p.tokenAddress === address);
     if (!pool && typeof this.client.getTokenPools === 'function') {
-      pools = (await this.client.getTokenPools(address)).data;
-      pool = pools[0];
+      discovery = await this.client.getTokenPools(address);
+      pool = discovery.data[0];
     }
     if (!pool) throw new Error(`no CoinGecko pool data found for token ${address}`);
-    return this.scorePool(pool);
+    return this.scorePool(pool, discovery.meta);
+  }
+
+  async scanWithMeta() {
+    const { data: pools, meta: discovery } = await this.client.listNewPools();
+    const scored = [];
+    for (const pool of pools) scored.push(await this.scorePool(pool, discovery));
+    scored.sort((a, b) => Number(!a.coverage.assessed) - Number(!b.coverage.assessed) || b.score - a.score);
+    return { scored, discovery };
   }
 
   async scanNewPools() {
-    const pools = (await this.client.listNewPools()).data;
-    const scored = [];
-    for (const pool of pools) scored.push(await this.scorePool(pool));
-    scored.sort((a, b) => b.score - a.score);
-    return scored;
+    return (await this.scanWithMeta()).scored;
   }
 }
 

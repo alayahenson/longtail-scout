@@ -1,1 +1,1 @@
-{"asOf":"2026-12-04T06:00:00Z","network":"solana","note":"Recorded-fixture mode: shapes mirror CoinGecko Onchain API responses, captured 2026-12-04. All addresses are fixture data for offline development and self-checks."}
+{"asOf":"2026-12-04T06:00:00Z","network":"solana","note":"Synthetic offline test data. Addresses, values and distinct trader counts are illustrative. The timestamp fixes the demo clock."}
