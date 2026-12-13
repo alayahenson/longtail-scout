@@ -1,7 +1,7 @@
 'use strict';
 const { bands } = require('./rules/engine');
-const { modeCopy, ruleLabels, noFlags, coverageLine, money, scoreText } = require('./presentation');
-const { esc, md, code, caption, tone, page, markdown, heading, checks, checksMd } = require('./page');
+const { modeCopy, ruleLabels, statusLabels, noFlags, coverageLine, money, scoreText } = require('./presentation');
+const { esc, md, code, caption, tone, page, markdown, heading, mark, checks, checksMd } = require('./page');
 
 function buildBrief(scored, narrative, run) {
   modeCopy(run, 'brief');
@@ -28,10 +28,14 @@ function summaries(scored) {
     return {r,id,why:signals.join(' · ') || noFlags(r)};
   });
 }
+const key = `<div class="key">${Object.entries(statusLabels).map(([status,label])=>`<span>${mark(status)} ${esc(label)}</span>`).join('')}</div>
+<p class="muted positions">Mint · Freeze · Liquidity · Top 10 · Largest holder · Traders · Price · Age</p>`;
 function pool({r,id,why}) {
+  const description = r.checks.map(c=>`${ruleLabels[c.rule]}: ${statusLabels[c.status]}`).join(', ');
+  const states = `<span class="strip" role="img" aria-label="${esc(description)}">${r.checks.map(c=>mark(c.status)).join('')}</span>`;
   const values = [`<strong>${esc(r.symbol)}</strong><small>${esc(r.dex)} · ${esc(id)}</small>`,
     `<strong class="points ${tone(r)}">${scoreText(r)}</strong><small>${money(r.reserveUsd)}</small>`,
-    `<strong>${esc(r.verdict)}</strong><span class="chip">${coverageLine(r.coverage)}</span>`,
+    `<strong>${esc(r.verdict)}</strong><span class="chip ${r.coverage.complete?'complete':'incomplete'}">${coverageLine(r.coverage)}</span>${states}`,
     `<span>${esc(why)}</span>`, '<span class="show">Show checks</span><span class="hide">Hide checks</span>'];
   return `<details class="pool" data-pool="${esc(r.poolAddress)}"><summary>${values.map((v,i)=>`<span class="cell"><span class="label">${labels[i]}</span>${v}</span>`).join('')}</summary>
 <div class="identity">Pool address<code>${esc(r.poolAddress)}</code>Token address<code>${esc(r.tokenAddress)}</code></div>${checks(r)}</details>`;
@@ -39,10 +43,10 @@ function pool({r,id,why}) {
 function briefToHtml({run,date,stats:s,scored,narrative}) {
   const title = `Daily brief · ${date}`;
   const strip = bands.map((b,i)=>`<div class="band">${b}<strong>${s.bands[i]}</strong><span class="bar"><i style="width:${s.screened?100*s.bands[i]/s.screened:0}%"></i></span></div>`).join('');
-  const review = scored.length?`<div class="columns">${labels.map(l=>`<span>${l}</span>`).join('')}</div>${summaries(scored).map(pool).join('\n')}`:'';
+  const review = scored.length?`${key}<div class="columns">${labels.map(l=>`<span>${l}</span>`).join('')}</div>${summaries(scored).map(pool).join('\n')}`:'';
   return page(run,'brief',title,`<header class="panel hero">${heading(title)}<p>${esc(narrative || 'No pools in this scan.').replace(' Coverage gaps','</p><p>Coverage gaps')}</p></header>
-<section class="panel"><h2>Observed points</h2><div class="grid bands">${strip}</div><p>${totals(s)}</p><p class="muted">${caption}</p></section>
-<section class="panel"><h2>Pool review</h2>${review}</section>`);
+<section class="panel"><h2>Pool review</h2><p class="muted caution">${caption}</p>${review}</section>
+<section class="panel"><h2>Observed points</h2><div class="grid bands">${strip}</div><p>All checks assessed: ${s.complete} · Partial: ${s.partial} · None assessed: ${s.unassessed}</p></section>`);
 }
 function briefToMarkdown({run,date,stats:s,scored,narrative}) {
   const rows = summaries(scored);

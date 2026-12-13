@@ -27,11 +27,11 @@ function definitions(obj,classes='') {
 }
 function reportToHtml(r) {
   const {title,subtitle,gaps,facts,inputs} = reportData(r);
-  return page(r,'report',title,`<header class="hero grid panel"><div>${heading(title)}<p>${esc(subtitle)}</p><p>${esc(r.narrative)}</p></div><div><strong class="points ${tone(r)}">${scoreText(r)}</strong><div>${esc(r.verdict)}</div><span class="chip">${coverageLine(r.coverage)}</span></div><p>${caption}</p></header>
+  return page(r,'report',title,`<header class="hero grid panel"><div>${heading(title)}<p>${esc(subtitle)}</p><p>${esc(r.narrative)}</p></div><div><strong class="points ${tone(r)}">${scoreText(r)}</strong><div>${esc(r.verdict)}</div><span class="chip ${r.coverage.complete?'complete':'incomplete'}">${coverageLine(r.coverage)}</span></div><p>${caption}</p></header>
 ${gaps.length?`<section class="panel gaps"><h2>Coverage gaps</h2><ul>${gaps.map(g=>`<li>${esc(g)}</li>`).join('')}</ul></section>`:''}
 <section class="panel"><h2>Pool facts</h2>${definitions(facts,'grid facts')}</section>
-<section class="panel"><h2>Rule inputs</h2><div class="grid inputs">${Object.entries(inputs).map(([k,v])=>`<section><h3>${k}</h3>${definitions(v)}</section>`).join('')}</div></section>
-<section class="panel"><h2>Checks</h2>${checks(r)}</section>`);
+<section class="panel"><h2>Checks</h2>${checks(r)}</section>
+<section class="panel"><h2>Rule inputs</h2><div class="grid inputs">${Object.entries(inputs).map(([k,v])=>`<section><h3>${k}</h3>${definitions(v)}</section>`).join('')}</div></section>`);
 }
 const rows = obj => Object.entries(obj).map(([k,v])=>`- **${md(k)}** · ${k.endsWith('address')?code(v):md(v ?? 'Unknown')}`).join('\n');
 function reportToMarkdown(r) {

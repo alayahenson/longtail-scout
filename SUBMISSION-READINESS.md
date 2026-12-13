@@ -24,14 +24,14 @@ The December 7 archive SHA-256 is `65f0c0e31bb8ed0f2549b4a11df9158b71c338ce6f83c
 
 | File | Dimensions | PNG SHA-256 |
 |---|---|---|
-| `screenshots/brief.png` | 1440×1203 | `b70bb4555b05798d171569423e725d8ed8453e194b97584173847ed2b60010c7` |
-| `screenshots/report.png` | 1440×2046 | `039e87aa457504fd0977947a0d6e3efdbbe25fd1baa4c9938375a6aeed3c5744` |
+| `screenshots/brief.png` | 1440×1355 | `bb9d5b265b7e63704b52596b32aee6e009df9d67ca0b8fbdee91becdf1b8af4d` |
+| `screenshots/report.png` | 1440×1953 | `f2c0f4dab7883254a56e2d470e2f98d4cc5094bd42e1e9d4bcbfa50b9cb2748b` |
 
 **2026-12-14 · VERIFIED by pixel sampling and browser geometry.** The full-size fixture PNGs have 180px gutters on both sides and 34px of canvas at the bottom. Both contain amber `#fff1c7` at the banner and dark pixels on both lines. The historical PNGs contain blue `#e3efff`. Their desktop gutters measure 180px each. At 360px, a single footer pixel gives overall gutters of 11px and 12px, within the 1px tolerance. All eight PNGs have clear outer edges at native size and fit width up to 720px. DOM checks located the exact banner and timestamp above the heading, including `2026-12-04T06:00:00Z` on fixtures. Geometry and pixel sampling cannot establish readability.
 
 ### Human inspection
 
-The image viewer omitted image content in this session. Each item below remains open at fit width and 100%.
+The image viewer omitted both regenerated fixture PNGs. Visual inspection of the A–D captures remains open at fit width and 100%, including the historical previews. Automated measurements are in `EXECUTION-NOTES.md`.
 
 | Date | View and inspection point | Status |
 |---|---|---|

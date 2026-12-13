@@ -39,9 +39,22 @@ function verify({brief,report},files) {
     const chunks = kind==='brief'?html.split('<details class="pool" data-pool="').slice(1):[html];
     const sections = kind==='brief'?markdown.split('\n### ').slice(1):[markdown];
     assert.equal(chunks.length,rows.length); assert.equal(sections.length,rows.length);
+    if(kind==='brief') {
+      const s=brief.stats;
+      contains(html,`All checks assessed: ${s.complete} · Partial: ${s.partial} · None assessed: ${s.unassessed}`);
+      assert.equal(html.split('class="key"').length,2);
+      assert.match(html,/<h2>Pool review<\/h2>.*?<h2>Observed points<\/h2>/s);
+    } else assert.match(html,/<h2>Pool facts<\/h2>.*?<h2>Checks<\/h2>.*?<h2>Rule inputs<\/h2>/s);
+    const marks={flagged:'+',clear:'↓',unknown:'?',insufficient:'—'};
+    const symbol=c=>`<span class="mark ${c.status}" aria-hidden="true">${marks[c.status]}</span>`;
     rows.forEach((r,i)=>{
       const h=chunks[i], m=sections[i];
-      if(kind==='brief') assert.ok(h.startsWith(esc(r.poolAddress)+'"'));
+      contains(h,`class="chip ${r.coverage.complete?'complete':'incomplete'}"`);
+      if(kind==='brief') {
+        assert.ok(h.startsWith(esc(r.poolAddress)+'"'));
+        const label=r.checks.map(c=>`${ruleLabels[c.rule]}: ${statusLabels[c.status]}`).join(', ');
+        contains(h.split('</summary>')[0],`role="img" aria-label="${esc(label)}">${r.checks.map(symbol).join('')}</span>`);
+      }
       contains(h,esc(r.tokenAddress),esc(r.poolAddress),esc(r.verdict),coverageLine(r.coverage),scoreText(r));
       contains(m,code(r.tokenAddress),code(r.poolAddress),coverageLine(r.coverage),scoreText(r));
       const items=h.split('<div class="check" ').slice(1), entries=m.split('\n#### ').slice(1);
@@ -49,7 +62,7 @@ function verify({brief,report},files) {
       assert.equal(h.split('class="trace"').length,9); assert.equal(h.split('class="sources"').length,2);
       r.checks.forEach((c,j)=>{
         const e=c.evidence, state=statusLabels[c.status]+(c.points?` +${c.points}`:'');
-        contains(items[j],`data-rule="${c.rule}" data-status="${c.status}"`,ruleLabels[c.rule],state,`rule: ${c.rule}`,`${e.metric}: ${esc(e.value)}`,esc(e.threshold),`source: ${esc(e.source)}`,`snapshot: ${esc(e.snapshotId)}`,e.fetchedAt);
+        contains(items[j],`class="result">${symbol(c)} ${state}</span>`,`data-rule="${c.rule}" data-status="${c.status}"`,ruleLabels[c.rule],state,`rule: ${c.rule}`,`${e.metric}: ${esc(e.value)}`,esc(e.threshold),`source: ${esc(e.source)}`,`snapshot: ${esc(e.snapshotId)}`,e.fetchedAt);
         contains(entries[j],ruleLabels[c.rule],state,code(c.rule),`${md(e.metric)}: ${code(e.value)}`,code(e.threshold),`source: ${code(e.source)}`,`snapshot: ${code(e.snapshotId)}`,e.fetchedAt);
         if(c.reason) {contains(items[j],reasonText(c.reason,r.facts),c.reason);contains(entries[j],reasonText(c.reason,r.facts),code(c.reason));}
       });
@@ -89,7 +102,9 @@ async function run() {
   const summary=briefToHtml(pair).split('<summary>').slice(1).map(x=>x.split('</summary>')[0]).join('');
   contains(summary,report.poolAddress,collision.poolAddress);
   const empty=buildBrief([],'No pools in this scan.',brief.run);
-  assert.ok(!briefToHtml(empty).includes('data-pool='));
+  assert.doesNotMatch(briefToHtml(empty),/data-pool=|class="key"|class="positions"/);
+  contains(briefToHtml(empty),'No pools in this scan.');
+  contains(reportToHtml(none),'Not assessed — no usable checks','0/8');
   console.log('PASS HTML and Markdown modes, checks, facts, escaping, collisions, missing observations');
 }
 module.exports={verify,fixture,render};

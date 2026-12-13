@@ -49,3 +49,26 @@ Programmatic inspection used the installed Python image reader separately from t
 At 2026-12-14T02:17:54+08:00 the work-tree and shallow probes returned true and false respectively. `git log --reverse` started at 272e652. `git remote` and `git ls-files snapshots/` returned no entries. `git check-ignore -v` matched `.gitignore:11:snapshots/`. `git ls-files out screenshots` listed ten paths. Corrected README and readiness scope, including the exact replay environment, incomplete census and visual review limits. `npm run test:artifacts && node test/visual.js --generated` exited 0. Local links, all document bytes, hashes and 36/36 generated geometry cases with control passed. The harness prefers the working installed fallback when CHROME_BIN is unset. No dependencies added, live access, publication or Git writes.
 
 Final sequence at 2026-12-14T02:21:42+08:00 with the mock and fallback browser exports above. `npm test && npm run test:replay && npm run test:visual && npm run test:artifacts && git diff --check` exited 0. The browser repeated 36/36 and caught the intentional overflow. `git status --short` and `git diff --stat` showed the planned changes, including four new source/test files in status. `git ls-files snapshots/` was empty. Only the separate visual inspection remains unreviewed within the planned offline scope.
+
+## DESIGN-REVIEW.md A–D · 2026-12-14 UTC+8
+
+`git status --short` was clean at `b1030f5`. `node -v` returned v24.22.1 and `ls snapshots` found the local December 7 archive. Using `export DATA_MODE=mock LLM_PROVIDER=mock npm_config_offline=true TZ=UTC` and the harness’s isolated Chromium profile. Following the reviewed layout and palette with unchanged Markdown and scoring. Both geometry runs require 36/36 with overflow detection and restoration.
+
+Before regeneration, `npm test && npm run test:replay && node test/visual.js --generated` exited 0. Render tests checked the eight marks and their accessible labels against each check, order of sections, coverage states, empty scan and collisions. Two identical replay builds passed provenance checks. Chrome 159.0.8154.6 passed 36/36, detected 16178px in 306px and rechecked clean after restoring wrapping.
+
+`npm run brief`, `npm run report -- MCATx7kQ2pVn9sLdR4wZmH6tYbN3cF8aJ5eP1qS9`, `npm run replay`, `npm run test:visual`, `npm run screenshots` and `node test/visual.js --disk --preview` all exited 0. All three disk runs passed 36/36 with the same detected and restored control. Captures produced two fixture PNGs and six historical previews outside Git. The reader omitted image content on both fixture reads because this model lacks image support. Fit-width and 100% visual inspection of fixtures and historical views remain unreviewed.
+
+An inline Node probe using the visual harness in memory initially ran from `test/` and missed `out/`. Rerunning from the repo root with `pages(false)` measured all four disk views at 360, 768 and 1440px with a 900px viewport. `test/visual.js` stayed unchanged.
+
+- A. MCAT `++++++↓↓`, first STC `??+??—↓+`, third STC `↓↓+??—↓+`. The repeated STC and SLURPER rows had distinct displayed pool IDs. Complete/partial/none totals were 1/5/0 and 0/20/0.
+- B. First desktop trace controls ended at y=677.58 on MCAT and 846.14 on STC. Both had nine facts and 12px below each input list. First mobile trace targets measured 44.30px on all pages. Opening the first trace produced no raw line overflow at any width.
+- C. Both first closed summaries ended at y=868.17 on mobile. All 20 replay reserves occupied one line at 768px.
+- D. Tab produced a 3px blue outline throughout. Headings measured 24px on phones and 28px elsewhere. `python3` with installed Pillow sampled eight captures. Fixture and replay banners retained amber and blue respectively. Bottom canvas measured 33–38px.
+
+Final offline run after regeneration and the readiness update, all exit 0
+
+- `npm test` passed all suites including render assertions.
+- `DATA_MODE=mock LLM_PROVIDER=mock npm run test:replay` passed both builds, census and provenance.
+- `npm run test:visual` passed 36/36 with overflow detected at 16178px in 306px and clean restoration.
+- `npm run test:artifacts` verified all ten tracked artifacts, eight byte matches, archive digest, local links and both recorded PNG hashes.
+- `git diff --check` reported no whitespace issues.
