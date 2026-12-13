@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Due diligence — MCAT</title>
+<style>body{font:16px/1.55 system-ui,sans-serif;max-width:1000px;margin:2.5rem auto;padding:0 1.25rem;color:#18314b;background:#f3f6fa}h1,h2{line-height:1.2;color:#102a43}h1{margin:0 0 1rem}p{margin:1rem 0}table{border-collapse:separate;border-spacing:0;background:#fff;border:1px solid #d9e2ec;border-radius:12px;overflow:hidden;box-shadow:0 8px 24px #102a4310}td{border-bottom:1px solid #e5ebf2;padding:.7rem .8rem;vertical-align:top}tr:last-child td{border-bottom:0}td:first-child{font-weight:600;color:#102a43}tr:nth-child(even) td{background:#f8fafc}ul{padding-left:1.35rem}li{margin:.85rem 0}code{overflow-wrap:anywhere;background:#eef2f7;padding:.1rem .25rem;border-radius:4px}footer{margin-top:2rem;padding-top:1rem;border-top:1px solid #d9e2ec;color:#64748b;font-size:.9rem}strong{color:#0f766e}</style></head>
+<body><h1>Due diligence — MoonCat (MCAT)</h1>
+<p><strong>Risk score: 100/100 — Likely trap — avoid</strong></p>
+<p>MCAT scores 100/100 (Likely trap — avoid). Mint authority is still live — the issuer can print new supply at any time. Freeze authority is still live — the issuer can freeze your wallet's tokens. Pool liquidity is only $3,200 — thin pools are cheap to manipulate and hard to exit. Top 10 wallets hold 78% of supply — a coordinated dump needs very few people. A single wallet holds 34% of supply. 800 trades in the last hour came from only 40 unique wallets (5.0% unique) — a classic wash-trading fingerprint.</p>
+<table>
+<tr><td>Token</td><td><code>MCATx7kQ2pVn9sLdR4wZmH6tYbN3cF8aJ5eP1qS9</code></td></tr>
+<tr><td>Pool</td><td>MCAT / SOL on raydium</td></tr>
+<tr><td>Pool created</td><td>2026-12-04T03:12:00Z</td></tr>
+<tr><td>Price</td><td>$0.000412</td></tr>
+<tr><td>Liquidity</td><td>$3,200</td></tr>
+<tr><td>24h volume</td><td>$184,000</td></tr>
+</table>
+<h2>Rule evidence</h2><ul>
+<li><strong>mint_authority_live</strong> (+25): Mint authority is still live — the issuer can print new supply at any time.<br><code>mint_authority = 8fGhJ3kL6mN9pQ2rS5tV8wX1yZ4aB7cD0eF3gH6jK</code> (threshold: must be null (renounced); source: /onchain/networks/solana/tokens/MCATx7kQ2pVn9sLdR4wZmH6tYbN3cF8aJ5eP1qS9/info; snapshot: fixture:/onchain/networks/solana/tokens/MCATx7kQ2pVn9sLdR4wZmH6tYbN3cF8aJ5eP1qS9/info#MCATx7kQ2pVn9sLdR4wZmH6tYbN3cF8aJ5eP1qS9@2026-12-04T06:00:00Z)</li>
+<li><strong>freeze_authority_live</strong> (+20): Freeze authority is still live — the issuer can freeze your wallet's tokens.<br><code>freeze_authority = 8fGhJ3kL6mN9pQ2rS5tV8wX1yZ4aB7cD0eF3gH6jK</code> (threshold: must be null (renounced); source: /onchain/networks/solana/tokens/MCATx7kQ2pVn9sLdR4wZmH6tYbN3cF8aJ5eP1qS9/info; snapshot: fixture:/onchain/networks/solana/tokens/MCATx7kQ2pVn9sLdR4wZmH6tYbN3cF8aJ5eP1qS9/info#MCATx7kQ2pVn9sLdR4wZmH6tYbN3cF8aJ5eP1qS9@2026-12-04T06:00:00Z)</li>
+<li><strong>thin_liquidity</strong> (+20): Pool liquidity is only $3,200 — thin pools are cheap to manipulate and hard to exit.<br><code>reserve_in_usd = 3200</code> (threshold: &gt;= $5,000 preferred; points scale up below $5,000; source: /onchain/networks/solana/pools/PooLMCAT9sVdR4wZmH6tYbN3cF8aJ5eP1qSxK2nD7; snapshot: fixture:/onchain/networks/solana/pools/PooLMCAT9sVdR4wZmH6tYbN3cF8aJ5eP1qSxK2nD7#PooLMCAT9sVdR4wZmH6tYbN3cF8aJ5eP1qSxK2nD7@2026-12-04T06:00:00Z)</li>
+<li><strong>holder_concentration_top10</strong> (+20): Top 10 wallets hold 78% of supply — a coordinated dump needs very few people.<br><code>top10_holder_share_pct = 78</code> (threshold: &lt;= 60%; source: /onchain/networks/solana/tokens/MCATx7kQ2pVn9sLdR4wZmH6tYbN3cF8aJ5eP1qS9/top_holders; snapshot: fixture:/onchain/networks/solana/tokens/MCATx7kQ2pVn9sLdR4wZmH6tYbN3cF8aJ5eP1qS9/top_holders#MCATx7kQ2pVn9sLdR4wZmH6tYbN3cF8aJ5eP1qS9@2026-12-04T06:00:00Z)</li>
+<li><strong>single_holder_dominance</strong> (+10): A single wallet holds 34% of supply.<br><code>top1_holder_share_pct = 34</code> (threshold: &lt;= 25%; source: /onchain/networks/solana/tokens/MCATx7kQ2pVn9sLdR4wZmH6tYbN3cF8aJ5eP1qS9/top_holders; snapshot: fixture:/onchain/networks/solana/tokens/MCATx7kQ2pVn9sLdR4wZmH6tYbN3cF8aJ5eP1qS9/top_holders#MCATx7kQ2pVn9sLdR4wZmH6tYbN3cF8aJ5eP1qS9@2026-12-04T06:00:00Z)</li>
+<li><strong>wash_trading_signal</strong> (+15): 800 trades in the last hour came from only 40 unique wallets (5.0% unique) — a classic wash-trading fingerprint.<br><code>unique_trader_ratio_h1 = 0.05</code> (threshold: &gt;= 0.15 healthy; &lt; 0.08 strong wash signal; source: /onchain/networks/solana/pools/PooLMCAT9sVdR4wZmH6tYbN3cF8aJ5eP1qSxK2nD7; snapshot: fixture:/onchain/networks/solana/pools/PooLMCAT9sVdR4wZmH6tYbN3cF8aJ5eP1qSxK2nD7#PooLMCAT9sVdR4wZmH6tYbN3cF8aJ5eP1qSxK2nD7@2026-12-04T06:00:00Z)</li>
+</ul>
+<footer>Data provided by <a href="https://www.coingecko.com">CoinGecko</a> Onchain API. Not financial advice.</footer>
+</body></html>

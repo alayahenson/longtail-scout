@@ -1,0 +1,11 @@
+# Local credentials; keep the documented, key-free example available.
+.env
+.env.*
+!.env.example
+
+# Installed packages are recreated with npm; this project has no dependencies.
+node_modules/
+
+# Raw API evidence is currently excluded. Curated snapshots help public review,
+# but can add many files or include unsanitized response data; captain must decide.
+snapshots/
